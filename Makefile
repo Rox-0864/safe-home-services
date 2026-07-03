@@ -6,25 +6,32 @@ REPO = hogar-confianza
 IMAGE = $(REGION)-docker.pkg.dev/$(PROJECT_ID)/$(REPO)/hogar-confianza
 TAG = latest
 SERVICE_NAME = hogar-confianza
+VENV = .venv
+PYTHON = $(VENV)/bin/python
+STREAMLIT = $(VENV)/bin/streamlit
+ADK = $(VENV)/bin/adk
+PIP = $(VENV)/bin/pip
+UVICORN = $(VENV)/bin/uvicorn
+PYTEST = $(VENV)/bin/pytest
 
 install:
-	pip install -e .
-	pip install "mcp[cli]" uvicorn
+	$(PIP) install -e .
+	$(PIP) install "mcp[cli]" uvicorn
 
 run:
-	python run.py
+	$(PYTHON) run.py
 
 web:
-	adk web .
+	$(ADK) web .
 
 playground:
-	uvicorn hogar_confianza.fast_api_app:app --host 0.0.0.0 --port 8080 --reload
+	$(UVICORN) hogar_confianza.fast_api_app:app --host 0.0.0.0 --port 8080 --reload
 
 mcp-server:
-	python -m hogar_confianza.mcp_server.server
+	$(PYTHON) -m hogar_confianza.mcp_server.server
 
 streamlit-run:
-	streamlit run app.py
+	$(STREAMLIT) run app.py
 
 docker-build:
 	docker build -t $(IMAGE):$(TAG) .
@@ -45,10 +52,10 @@ deploy-with-env:
 		--region $(REGION) \
 		--port 8080 \
 		--allow-unauthenticated \
-		--set-env-vars "GOOGLE_API_KEY=$$(cat .env.api-key)"
+		--set-env-vars "$$(cat .env.api-key)"
 
 test:
-	pytest tests/ -v
+	$(PYTEST) tests/ -v
 
 clean:
 	rm -rf __pycache__ .venv artifacts/ *.egg-info

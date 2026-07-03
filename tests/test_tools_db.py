@@ -26,7 +26,8 @@ def test_search_providers_by_service_and_zip():
 def test_search_providers_normalizes_accents():
     result = json.loads(search_providers("plomería", "06600"))
     assert len(result) > 0
-    assert result[0]["id"] == "PROV-001"
+    assert all(p["service"] == "plomeria" for p in result)
+    assert result[0]["trust_score"] >= result[-1]["trust_score"]
 
 
 def test_search_providers_fallback_no_zip():

@@ -4,7 +4,10 @@ import os
 from datetime import datetime, timedelta
 from typing import Any
 
+from dotenv import load_dotenv
 import requests
+
+load_dotenv()
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +81,7 @@ def _mock_places_autocomplete(query: str) -> list[dict]:
 
 class GoogleMapsClient:
     def __init__(self):
-        self._api_key = os.getenv("GOOGLE_API_KEY")
+        self._api_key = os.getenv("GOOGLE_MAPS_API_KEY") or os.getenv("GOOGLE_API_KEY")
         self._mock_mode = not self._api_key
         self._cache: dict[str, tuple[float, Any]] = {}
         self._cache_ttl = timedelta(hours=1)

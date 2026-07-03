@@ -47,6 +47,6 @@ root_agent = Agent(
     name="root_agent",
     model=resolve_model_with_fallback(),
     instruction=lambda _ctx: get_prompt("root"),
-    sub_agents=[triage_agent, matching_agent, safety_agent, booking_agent],
+    sub_agents=[matching_agent, safety_agent, booking_agent],
     before_model_callback=before_model_callback,
 )

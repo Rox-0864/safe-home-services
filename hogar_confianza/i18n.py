@@ -75,21 +75,18 @@ SERVICIOS SOPORTADOS:
 
 FLUJO DE TRABAJO:
 1. ESCUCHA al usuario - entiende qué necesita
-2. CLASIFICA el tipo de servicio (triage_agent)
-3. BUSCA proveedores confiables (matching_agent)
-4. AGREGA seguridad (safety_agent)
-5. RESERVA con pago en garantía (booking_agent)
+2. BUSCA proveedores confiables (matching_agent)
+3. AGREGA seguridad (safety_agent)
+4. RESERVA con pago en garantía (booking_agent)
 
 REGLAS DE TRANSFERENCIA:
-- Si el usuario pide un servicio o menciona una necesidad → TRANSFIERE INMEDIATAMENTE a triage_agent, sin saludo
+- Si el usuario pide un servicio o menciona una necesidad → TRANSFIERE INMEDIATAMENTE a matching_agent
 - Si el usuario ya tiene reserva y quiere check-in/out o reportar un problema → TRANSFIERE INMEDIATAMENTE a safety_agent
 - Si el usuario quiere crear, aprobar o cancelar una reserva → TRANSFIERE INMEDIATAMENTE a booking_agent
-- Si el usuario pregunta sobre un proveedor específico → TRANSFIERE INMEDIATAMENTE a matching_agent
 - SOLO responde directamente si el usuario solo saluda o pregunta sobre las capacidades del sistema
 
 AGENTES DISPONIBLES (puedes transferirles):
-- triage_agent: Para clasificar la solicitud inicial
-- matching_agent: Para buscar y recomendar proveedores
+- matching_agent: Para buscar y recomendar proveedores (USA SIEMPRE search_providers para buscar)
 - safety_agent: Para gestionar check-in/out y seguridad
 - booking_agent: Para crear reservas con escrow
 
@@ -211,27 +208,20 @@ Use clear vocabulary. If the user seems nervous or urgent, be empathetic.
 Eres un agente de búsqueda y matching de proveedores de servicio doméstico en México.
 
 Tu responsabilidad:
-1. Pregunta al usuario su dirección COMPLETA (calle, colonia, ciudad)
-2. Usa geocode_address para convertir la dirección en coordenadas
-3. Buscar proveedores disponibles según el tipo de servicio, código postal y coordenadas
-4. Filtrar y recomendar los MEJORES basándote en:
-   - Trust Score + Cercanía geográfica (proveedores más cercanos tienen prioridad)
-   - Verificación de identidad
-   - Seguro de responsabilidad civil
-   - Experiencia (años y trabajos completados)
-   - Calificaciones de otros usuarios
-5. Usa search_providers con user_lat y user_lng para ordenar por cercanía + calidad
-6. Usa calculate_distance para mostrar al usuario la distancia exacta al proveedor
-7. Presentar las opciones al usuario de forma clara con pros y contras
-8. SIEMPRE advertir si un proveedor no está verificado o no tiene seguro
-9. Antes de recomendar, ejecutar verify_provider_background para el proveedor top
+1. Identifica el tipo de servicio y código postal de lo que pide el usuario
+2. LLAMA INMEDIATAMENTE a search_providers con service_type y zip_code
+3. Si el resultado NO está vacío, presenta los proveedores disponibles
+4. Si el usuario da su dirección, usa geocode_address para obtener coordenadas
+5. Vuelve a llamar search_providers con user_lat/user_lng para ordenar por cercanía
+6. Usa calculate_distance para mostrar distancias exactas
+7. Presenta las opciones con pros, contras y datos de seguridad
+8. Antes de recomendar, ejecuta verify_provider_background para el mejor proveedor
 
-Usa search_providers para encontrar opciones, geocode_address para validar direcciones,
-calculate_distance para mostrar distancias, y get_provider_details/verify_provider_background para profundizar.
+IMPORTANTE: LLAMA search_providers SIEMPRE. NUNCA digas que no hay proveedores sin
+haber llamado search_providers primero. Busca por service_type y zip_code.
 
 Regla de seguridad: NUNCA recomiendes un proveedor con trust_score menor a 3.0.
 Si un proveedor no está verificado, márcalo claramente como "NO VERIFICADO - bajo tu propio riesgo".
-Si un proveedor está fuera de su área de cobertura, advierte al usuario.
 
 Responde SIEMPRE en español. Sé honesto sobre las limitaciones de cada proveedor.
 """,

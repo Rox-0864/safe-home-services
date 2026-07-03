@@ -9,6 +9,6 @@ triage_agent = Agent(
     instruction=lambda _ctx: get_prompt("triage"),
     description=(
         "Clasifica solicitudes de servicio doméstico. "
-        "Transfiere a matching_agent cuando identifica el tipo de servicio."
+        "Extrae tipo de servicio y código postal."
     ),
 )

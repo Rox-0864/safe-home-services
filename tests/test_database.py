@@ -192,7 +192,7 @@ def test_booking_status_transition():
         assert updated.escrow_held
 
 
-def test_seed_creates_8_providers():
+def test_seed_creates_18_providers():
     from hogar_confianza.database.seed import seed_providers
 
     engine = get_engine(test=True)
@@ -204,7 +204,7 @@ def test_seed_creates_8_providers():
         providers = session.exec(
             text("SELECT COUNT(*) FROM providers")
         ).first()
-        assert providers[0] == 8
+        assert providers[0] == 18
 
 
 def test_seed_is_idempotent():
@@ -220,7 +220,7 @@ def test_seed_is_idempotent():
         providers = session.exec(
             text("SELECT COUNT(*) FROM providers")
         ).first()
-        assert providers[0] == 8
+        assert providers[0] == 18
 
 
 def test_seed_provider_has_correct_data():

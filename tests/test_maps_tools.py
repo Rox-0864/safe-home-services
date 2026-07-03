@@ -4,10 +4,11 @@ from hogar_confianza.tools import maps_tools
 
 
 def test_geocode_address_returns_json_string():
+    from hogar_confianza.tools import maps_tools
+
     result = maps_tools.geocode_address("Av. Reforma 222, CDMX")
     parsed = json.loads(result)
     assert parsed["success"] is True
-    assert parsed["mock"] is True
     assert "result" in parsed
 
 

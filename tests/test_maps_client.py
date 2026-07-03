@@ -18,8 +18,13 @@ def test_haversine_coyoacan_to_tlahuac():
     assert 10.0 <= dist <= 15.0
 
 
-def test_mock_mode_geocode(monkeypatch):
+def _delete_api_keys(monkeypatch):
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_MAPS_API_KEY", raising=False)
+
+
+def test_mock_mode_geocode(monkeypatch):
+    _delete_api_keys(monkeypatch)
     client = GoogleMapsClient()
     assert client._mock_mode is True
 
@@ -32,7 +37,7 @@ def test_mock_mode_geocode(monkeypatch):
 
 
 def test_mock_mode_reverse_geocode(monkeypatch):
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    _delete_api_keys(monkeypatch)
     client = GoogleMapsClient()
 
     result = client.reverse_geocode(19.4326, -99.1332)
@@ -41,7 +46,7 @@ def test_mock_mode_reverse_geocode(monkeypatch):
 
 
 def test_mock_mode_distance_matrix(monkeypatch):
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    _delete_api_keys(monkeypatch)
     client = GoogleMapsClient()
 
     result = client.distance_matrix(
@@ -55,7 +60,7 @@ def test_mock_mode_distance_matrix(monkeypatch):
 
 
 def test_mock_mode_places_autocomplete(monkeypatch):
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    _delete_api_keys(monkeypatch)
     client = GoogleMapsClient()
 
     results = client.places_autocomplete("Reforma")
@@ -64,7 +69,7 @@ def test_mock_mode_places_autocomplete(monkeypatch):
 
 
 def test_cache_hit(monkeypatch):
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    _delete_api_keys(monkeypatch)
     client = GoogleMapsClient()
 
     result1 = client.geocode("Av. Reforma 222, CDMX")

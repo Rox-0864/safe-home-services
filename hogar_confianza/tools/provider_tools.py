@@ -13,6 +13,29 @@ from hogar_confianza.database.models import BookingDB, ProviderDB, UserAddressDB
 def _normalize(s: str) -> str:
     return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower().strip()
 
+SERVICE_ALIASES = {
+    "plomeria": ["plomeria", "plomería", "plomero", "plomeros", "fontanero", "fontaneria", "tuberia", "fugas", "fuga"],
+    "electricidad": ["electricidad", "electricista", "electricistas", "electrica", "luz", "corto", "cortocircuito", "apagon", "instalacion_electrica"],
+    "pintura": ["pintura", "pintor", "pintores", "pintar"],
+    "limpieza": ["limpieza", "limpio", "limpiar", "aseo", "aseadora", "aseador", "housekeeping"],
+    "impermeabilizacion": ["impermeabilizacion", "impermeabilización", "impermeabilizar", "filtraciones", "azotea", "goteras"],
+    "carpinteria": ["carpinteria", "carpintería", "carpintero", "muebles", "madera", "closet"],
+    "jardineria": ["jardineria", "jardinería", "jardinero", "jardineros", "poda", "pasto", "plantas", "riego"],
+    "albañileria": ["albañileria", "albañilería", "albañil", "construccion", "obra", "tabique", "yeso"],
+    "cerrajeria": ["cerrajeria", "cerrajería", "cerrajero", "cerrajeros", "chapa", "candado", "llaves", "cerradura"],
+}
+
+
+def _match_service(service_type: str) -> list[str]:
+    normalized = _normalize(service_type)
+    for canonical, aliases in SERVICE_ALIASES.items():
+        if normalized in aliases or canonical == normalized:
+            return [canonical]
+        for alias in aliases:
+            if normalized in alias or alias in normalized:
+                return [canonical]
+    return [normalized]
+
 
 def _haversine(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     earth_radius_km = 6371.0
@@ -49,7 +72,8 @@ def search_providers(
 ) -> str:
     engine = get_db_engine()
     with Session(engine) as session:
-        stmt = select(ProviderDB).where(ProviderDB.service == _normalize(service_type))
+        service_names = _match_service(service_type)
+        stmt = select(ProviderDB).where(ProviderDB.service.in_(service_names))
         providers = session.exec(stmt).all()
 
         matches = [p for p in providers if zip_code in p.zip_codes]
