@@ -8,8 +8,6 @@ https://github.com/Rox-0864/safe-home-services
 - Streamlit: http://localhost:8501                                     
 - Cloud Run: https://hogar-confianza-881677621612.us-central1.run.app  
                                                                        
-https://youtu.be/TcR_goWRfKU
-
 Connects Mexican households with **TRUSTED and VERIFIED** domestic service providers through a multi-agent system powered by Google ADK, escrow payments, Google Maps integration, and safety protocols.
 
 ---
@@ -271,7 +269,7 @@ See `docs/demo-script.md` for the full script (~5 min). Recommended flow:
 
 ## Video Demo
 
-[Link to YouTube video]
+https://youtu.be/TcR_goWRfKU
 
 ---
 
