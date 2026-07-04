@@ -12,3 +12,6 @@ gcp-credentials.json
 archivo.env
 *.db
 .env.api-key
+docs/
+*.log
+.DS_Store
