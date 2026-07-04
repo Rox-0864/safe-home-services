@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from hogar_confianza.database.engine import get_db_engine
 from hogar_confianza.database.models import BookingDB, ProviderDB, UserAddressDB
+from hogar_confianza.tools.maps_tools import geocode_address
 
 
 def _normalize(s: str) -> str:
@@ -257,6 +258,45 @@ def create_escrow_booking(
     user_phone: str,
     address: dict | None = None,
 ) -> str:
+    """Crea una reserva con depósito en garantía (escrow).
+
+    Antes de llamar a esta función, usa geocode_address() para convertir
+    la dirección del usuario en un diccionario con coordenadas.
+
+    Args:
+        provider_id: ID del proveedor seleccionado.
+        service_type: Tipo de servicio (ej. "plomeria").
+        description: Descripción del problema o trabajo a realizar.
+        amount: Monto total del servicio en MXN.
+        scheduled_date: Fecha agendada en formato YYYY-MM-DD.
+        scheduled_time: Horario en formato HH:MM (24h).
+        user_name: Nombre completo del usuario.
+        user_phone: Teléfono del usuario.
+        address: Diccionario con la dirección (usar geocode_address primero).
+                Claves: calle, colonia, zip_code, ciudad, estado, lat, lng.
+    """
+    if address is not None and not isinstance(address, dict):
+        geo = json.loads(geocode_address(address))
+        if not geo.get("success"):
+            return json.dumps({
+                "error": f"No se pudo geocodificar la direccion: {geo.get('error', 'Error desconocido')}",
+                "address_provided": address,
+            }, ensure_ascii=False, indent=2)
+        result = geo.get("result", {})
+        comp = result.get("components", {})
+        address = {
+            "calle": comp.get("street", ""),
+            "numero_exterior": comp.get("number"),
+            "colonia": comp.get("neighborhood", ""),
+            "zip_code": comp.get("zip", ""),
+            "ciudad": comp.get("city", ""),
+            "estado": comp.get("state", ""),
+            "pais": comp.get("country", "México"),
+            "lat": result.get("lat"),
+            "lng": result.get("lng"),
+            "formatted_address": result.get("formatted_address", ""),
+        }
+
     booking_id = f"BK-{datetime.now().strftime('%Y%m%d')}-{random.randint(100, 999)}"
 
     engine = get_db_engine()
