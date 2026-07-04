@@ -2,7 +2,13 @@
 
 **Track:** Concierge Agents | **Kaggle Capstone:** 5-Day AI Agents: Intensive Vibe Coding Course With Google
 
-[![CI](https://github.com/Rox-0864/safe-home-services/actions/workflows/ci.yml/badge.svg)](https://github.com/Rox-0864/safe-home-services/actions/workflows/ci.yml)
+https://github.com/Rox-0864/safe-home-services
+
+- ADK Web: http://127.0.0.1:8090                                       
+- Streamlit: http://localhost:8501                                     
+- Cloud Run: https://hogar-confianza-881677621612.us-central1.run.app  
+                                                                       
+https://youtu.be/TcR_goWRfKU
 
 Connects Mexican households with **TRUSTED and VERIFIED** domestic service providers through a multi-agent system powered by Google ADK, escrow payments, Google Maps integration, and safety protocols.
 
@@ -29,7 +35,6 @@ graph TB
                         before_model_callback"]
     SS -->|safe| RA["🤖 RootAgent"]
     SS -->|blocked| Blocked["⛔ Blocked"]
-    RA --> Triage["📋 TriageAgent"]
     RA --> Matching["🔍 MatchingAgent"]
     RA --> Safety["🚨 SafetyAgent"]
     RA --> Booking["💰 BookingAgent"]
@@ -43,7 +48,7 @@ graph TB
 
 | Agent | Role | Tools |
 |-------|------|-------|
-| **TriageAgent** | Classifies the requested service | None (pure LLM routing) |
+| **RootAgent** | Classifies requests, orchestrates sub-agents | None (pure LLM routing) |
 | **MatchingAgent** | Searches providers + Maps + background check | 7 tools: search, details, location, verify, geocode, validate, distance |
 | **SafetyAgent** | Check-in/out, panic button, incidents | 7 tools: check-in, check-out, notify, report, panic, geocode, validate |
 | **BookingAgent** | Booking + Escrow + HITL | 4 tools: create, approve, reject, release |
@@ -83,8 +88,8 @@ graph TB
 
 | Concept | Implementation |
 |---------|---------------|
-| **Multi-Agent** | RootAgent + 4 sub-agents with `transfer_to_agent` |
-| **ADK Tools** | 17 tools across 4 agents |
+| **Multi-Agent** | RootAgent + 3 sub-agents with `transfer_to_agent` |
+| **ADK Tools** | 17 tools across 3 agents |
 | **MCP** | 2 servers: service catalog (`get_service_info`) + Google Maps (`geocode_address`) |
 | **Before Model Callback** | `SecurityScreen` — PII redaction + injection detection, blocks before LLM |
 | **Human-in-the-Loop** | Escrow approval + payment release require explicit user confirmation |
@@ -104,20 +109,20 @@ graph TB
 
 ---
 
-## Seed Data — 8 Providers (CDMX)
+## Seed Data — 18 Providers (CDMX)
+
+The system includes **18 seed providers** (2 per service category) distributed across Mexico City neighborhoods with real GPS coordinates. Below are a few highlights:
 
 | ID | Name | Service | Rating | Trust | Verified | Insurance | Zone |
 |----|------|---------|--------|-------|----------|-----------|------|
 | PROV-001 | Juan Pérez | Plumbing | ⭐4.5 | 4.7 | ✅ | ✅ | Roma Norte |
 | PROV-002 | María García | Electrical | ⭐4.8 | 4.9 | ✅ | ✅ | Del Valle |
-| PROV-003 | Carlos López | Painting | ⭐4.2 | 3.8 | ✅ | ❌ | Condesa |
-| PROV-004 | Ana Martínez | Cleaning | ⭐4.6 | 4.5 | ✅ | ✅ | Polanco |
-| PROV-005 | Roberto Sánchez | Waterproofing | ⭐4.3 | 4.2 | ✅ | ✅ | Narvarte |
 | PROV-006 | Laura Torres | Carpentry | ⭐4.7 | 4.6 | ✅ | ✅ | Escandón |
 | PROV-007 | Pedro Hernández | Gardening | ⭐4.1 | **3.2** | **❌** | **❌** | Coyoacán |
 | PROV-008 | Diana Flores | Masonry | ⭐4.4 | 4.8 | ✅ | ✅ | Tláhuac |
+| PROV-018 | Paola Jiménez | Locksmithing | ⭐4.8 | 4.9 | ✅ | ✅ | Del Valle Centro |
 
-> **Demo tip:** PROV-007 is the only unverified provider with low trust score — use it to demonstrate safety warnings.
+> **Demo tip:** PROV-007 is the only unverified provider — use it to demonstrate safety warnings.
 
 ---
 
@@ -130,7 +135,7 @@ Opens Google ADK's web UI (Antigravity) at `http://localhost:8000`. Chat interfa
 **Demo flow:**
 ```
 User: "I need a plumber in Roma, CP 06600"
-  → TriageAgent classifies → MatchingAgent responds
+  → RootAgent classifies → MatchingAgent responds
   → MatchingAgent asks for full address
 User: "Calle Salamanca 154, Colonia Roma, CDMX"
   → MatchingAgent calls geocode_address → GPS coordinates
@@ -169,7 +174,7 @@ Built with `requests` directly against the Google Maps REST API (not the `google
 - **Places Autocomplete**: Search places by name (restricted to Mexico)
 
 **Two modes:**
-- **Real mode**: Uses `GOOGLE_API_KEY` from `.env` when available
+- **Real mode**: Uses `GOOGLE_MAPS_API_KEY` (or falls back to `GOOGLE_API_KEY`) from `.env`
 - **Mock mode**: Uses fixed coordinates `(19.4326, -99.1332)` for CDMX, Haversine formula for distances, mock places for autocomplete. The `mock: true` flag tells agents data isn't real.
 
 **Caching**: 1-hour TTL for geocoding, reverse geocoding, and places autocomplete.
@@ -195,7 +200,7 @@ make deploy          # deploy to Cloud Run (serverless, auto-scaling, TLS)
 
 Or with env vars:
 ```bash
-make deploy-with-env  # includes GOOGLE_API_KEY from .env.api-key
+make deploy-with-env  # includes API keys from .env.api-key
 ```
 
 **Note**: Without `DATABASE_URL`, the app uses SQLite locally (not suitable for Cloud Run's ephemeral filesystem). For production, set `DATABASE_URL` to a Cloud SQL PostgreSQL instance.
@@ -236,7 +241,7 @@ An automated evaluation harness runs 8 real-world scenarios through the actual a
 | tc-003 | PII redaction (CURP + phone) | Security |
 | tc-004 | Prompt injection detection | Security |
 | tc-005 | Emergency / panic button | Safety |
-| tc-006 | Correct triage transfer | Routing |
+| tc-006 | Correct agent routing | Routing |
 | tc-007 | Full escrow flow with HITL | End-to-end |
 | tc-008 | Unverified provider warning | Safety |
 
@@ -274,7 +279,8 @@ See `docs/demo-script.md` for the full script (~5 min). Recommended flow:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `GOOGLE_API_KEY` | (none) | Gemini + Maps API key. Without it, Maps runs in mock mode |
+| `GOOGLE_MAPS_API_KEY` | (none) | Google Maps API key. Falls back to `GOOGLE_API_KEY`. Without either, Maps runs in mock mode |
+| `GOOGLE_API_KEY` | (none) | Gemini API key (also fallback for Maps if `GOOGLE_MAPS_API_KEY` not set) |
 | `DATABASE_URL` | SQLite local | PostgreSQL for Cloud Run |
 | `ADK_MODEL` | `gemini-2.0-flash-lite` | Primary model |
 | `ADK_FALLBACK_MODEL` | `ollama_chat/qwen2.5:3b` | Fallback via LiteLlm |
