@@ -14,15 +14,15 @@ def _normalize(s: str) -> str:
     return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower().strip()
 
 SERVICE_ALIASES = {
-    "plomeria": ["plomeria", "plomería", "plomero", "plomeros", "fontanero", "fontaneria", "tuberia", "fugas", "fuga"],
-    "electricidad": ["electricidad", "electricista", "electricistas", "electrica", "luz", "corto", "cortocircuito", "apagon", "instalacion_electrica"],
-    "pintura": ["pintura", "pintor", "pintores", "pintar"],
-    "limpieza": ["limpieza", "limpio", "limpiar", "aseo", "aseadora", "aseador", "housekeeping"],
-    "impermeabilizacion": ["impermeabilizacion", "impermeabilización", "impermeabilizar", "filtraciones", "azotea", "goteras"],
-    "carpinteria": ["carpinteria", "carpintería", "carpintero", "muebles", "madera", "closet"],
-    "jardineria": ["jardineria", "jardinería", "jardinero", "jardineros", "poda", "pasto", "plantas", "riego"],
-    "albañileria": ["albañileria", "albañilería", "albañil", "construccion", "obra", "tabique", "yeso"],
-    "cerrajeria": ["cerrajeria", "cerrajería", "cerrajero", "cerrajeros", "chapa", "candado", "llaves", "cerradura"],
+    "plomeria": ["plomeria", "plomería", "plomero", "plomeros", "fontanero", "fontaneria", "tuberia", "fugas", "fuga", "plumber", "plumbing", "pipe"],
+    "electricidad": ["electricidad", "electricista", "electricistas", "electrica", "luz", "corto", "cortocircuito", "apagon", "instalacion_electrica", "electrician", "electrical"],
+    "pintura": ["pintura", "pintor", "pintores", "pintar", "painter", "painting"],
+    "limpieza": ["limpieza", "limpio", "limpiar", "aseo", "aseadora", "aseador", "housekeeping", "cleaning", "cleaner"],
+    "impermeabilizacion": ["impermeabilizacion", "impermeabilización", "impermeabilizar", "filtraciones", "azotea", "goteras", "waterproofing"],
+    "carpinteria": ["carpinteria", "carpintería", "carpintero", "muebles", "madera", "closet", "carpenter", "carpentry", "wood"],
+    "jardineria": ["jardineria", "jardinería", "jardinero", "jardineros", "poda", "pasto", "plantas", "riego", "gardener", "gardening"],
+    "albañileria": ["albañileria", "albañilería", "albañil", "construccion", "obra", "tabique", "yeso", "mason", "masonry", "bricklayer"],
+    "cerrajeria": ["cerrajeria", "cerrajería", "cerrajero", "cerrajeros", "chapa", "candado", "llaves", "cerradura", "locksmith", "lock"],
 }
 
 
