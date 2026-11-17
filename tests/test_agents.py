@@ -107,3 +107,11 @@ def test_before_model_callback_blocks_injection():
     result = before_model_callback(callback_context=None, llm_request=llm_request)
 
     assert result is not None  # inyección detectada → se bloquea
+
+
+def test_model_is_shared_singleton():
+    from hogar_confianza._model import resolve_model_with_fallback
+
+    m1 = resolve_model_with_fallback()
+    m2 = resolve_model_with_fallback()
+    assert m1 is m2

@@ -1,3 +1,4 @@
+import functools
 import logging
 import os
 from typing import AsyncGenerator
@@ -61,6 +62,7 @@ class FallbackLlm(BaseLlm):
                 yield response
 
 
+@functools.lru_cache(maxsize=1)
 def resolve_model_with_fallback() -> FallbackLlm:
     primary = resolve_model()
     fallback_name = os.getenv("ADK_FALLBACK_MODEL", FALLBACK_MODEL_DEFAULT)
