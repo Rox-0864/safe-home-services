@@ -1,6 +1,7 @@
 import json
 import math
 import random
+import re
 import unicodedata
 from datetime import datetime
 
@@ -58,7 +59,7 @@ def _match_service(service_type: str) -> list[str]:
         if normalized in aliases or canonical == normalized:
             return [canonical]
         for alias in aliases:
-            if normalized in alias or alias in normalized:
+            if re.search(rf"\b{re.escape(alias)}\b", normalized):
                 return [canonical]
     return [normalized]
 

@@ -1,6 +1,7 @@
 from datetime import datetime
 from enum import Enum
 
+from sqlalchemy import DateTime
 from sqlmodel import JSON, Field, SQLModel
 
 
@@ -53,8 +54,8 @@ class SafetyCheckInDB(SQLModel, table=True):
 
     booking_id: str = Field(primary_key=True)
     provider_id: str
-    check_in_time: str
-    check_out_time: str | None = Field(default=None)
+    check_in_time: datetime = Field(sa_type=DateTime)
+    check_out_time: datetime | None = Field(default=None, sa_type=DateTime)
     selfie_confirmed: bool
     location_verified: bool
     trusted_contact_notified: bool
@@ -78,4 +79,4 @@ class UserAddressDB(SQLModel, table=True):
     formatted_address: str | None = None
     place_id: str | None = None
     is_verified: bool = False
-    created_at: str = Field(default_factory=lambda: datetime.now().isoformat())
+    created_at: datetime = Field(default_factory=datetime.now, sa_type=DateTime)

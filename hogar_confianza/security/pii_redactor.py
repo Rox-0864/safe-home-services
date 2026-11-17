@@ -3,7 +3,7 @@ import re
 PII_PATTERNS = {
     "PHONE": re.compile(r"\b(\+?\d{2,3}[ -]?\d{4}[ -]?\d{4})\b"),
     "EMAIL": re.compile(r"\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b"),
-    "CREDIT_CARD": re.compile(r"\b(?:\d[ -]*?){13,16}\b"),
+    "CREDIT_CARD": re.compile(r"\b(?:\d[ -]?){12,15}\d\b"),
     "CURP": re.compile(r"\b[A-Z]{4}\d{6}[H,M][A-Z]{5}[A-Z0-9]{2}\b"),
     "PHONE_MX_DIRECT": re.compile(r"\b(\d{10})\b"),
     "ADDRESS_DETAIL": re.compile(r"\b(calle|av|avenida|privada|cerrada|andador|boulevard|blvd)\s+\w+", re.IGNORECASE),

@@ -166,3 +166,21 @@ def test_safety_tools_are_marked_simulated():
 
     r2 = json.loads(report_incident("BK-1", "robo", "test"))
     assert r2["simulated"] is True
+
+
+def test_match_service_word_boundary():
+    from hogar_confianza.tools.provider_tools import _match_service
+
+    assert _match_service("luz") == ["electricidad"]
+    # "cobra" contiene "obra" pero NO es albañilería
+    assert _match_service("cobra") == ["cobra"]
+    # "andaluz" contiene "luz" pero NO es electricidad
+    assert _match_service("andaluz") == ["andaluz"]
+
+
+def test_credit_card_redaction_variants():
+    from hogar_confianza.security.pii_redactor import redact_pii
+
+    for text in ["4111111111111111", "4111 1111 1111 1111", "378282246310005", "4111-1111-1111-1111"]:
+        _, cats = redact_pii(text)
+        assert "CREDIT_CARD" in cats

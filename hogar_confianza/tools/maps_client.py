@@ -5,9 +5,6 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import requests
-from dotenv import load_dotenv
-
-load_dotenv()
 
 logger = logging.getLogger(__name__)
 
@@ -81,15 +78,25 @@ def _mock_places_autocomplete(query: str) -> list[dict]:
 
 class GoogleMapsClient:
     def __init__(self):
-        self._api_key = os.getenv("GOOGLE_MAPS_API_KEY") or os.getenv("GOOGLE_API_KEY")
-        self._mock_mode = not self._api_key
+        self._api_key: str | None = None
+        self._key_resolved = False
         self._cache: dict[str, tuple[float, Any]] = {}
         self._cache_ttl = timedelta(hours=1)
 
-        if self._mock_mode:
-            logger.info("GOOGLE_API_KEY no configurada → modo mock")
-        else:
-            logger.info("GOOGLE_API_KEY configurada → modo real")
+    def _resolve_api_key(self) -> str | None:
+        """Resuelve la API key de forma perezosa (post-load_dotenv)."""
+        if not self._key_resolved:
+            self._api_key = os.getenv("GOOGLE_MAPS_API_KEY") or os.getenv("GOOGLE_API_KEY")
+            self._key_resolved = True
+            if self._api_key:
+                logger.info("GOOGLE_API_KEY configurada → modo real")
+            else:
+                logger.info("GOOGLE_API_KEY no configurada → modo mock")
+        return self._api_key
+
+    @property
+    def _mock_mode(self) -> bool:
+        return not self._resolve_api_key()
 
     def _cache_get(self, key: str) -> Any | None:
         if key in self._cache:

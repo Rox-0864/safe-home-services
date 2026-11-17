@@ -59,7 +59,8 @@ def check_in_provider(
     location: str | None = None,
 ) -> str:
     engine = get_db_engine()
-    timestamp = datetime.now().isoformat()
+    now = datetime.now()
+    timestamp = now.isoformat()
 
     addr = _resolve_address(booking_id)
     addr_str = _address_to_str(addr) if location is None else location
@@ -71,7 +72,7 @@ def check_in_provider(
         checkin = SafetyCheckInDB(
             booking_id=booking_id,
             provider_id=provider_name,
-            check_in_time=timestamp,
+            check_in_time=now,
             selfie_confirmed=True,
             location_verified=True,
             trusted_contact_notified=True,
@@ -105,12 +106,13 @@ def check_in_provider(
 
 def check_out_provider(booking_id: str, provider_name: str, hours_worked: float) -> str:
     engine = get_db_engine()
-    timestamp = datetime.now().isoformat()
+    now = datetime.now()
+    timestamp = now.isoformat()
 
     with Session(engine) as session:
         checkin = session.get(SafetyCheckInDB, booking_id)
         if checkin:
-            checkin.check_out_time = timestamp
+            checkin.check_out_time = now
             session.add(checkin)
             session.commit()
 

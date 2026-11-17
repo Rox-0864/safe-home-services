@@ -240,6 +240,8 @@ def test_seed_provider_has_correct_data():
 
 
 def test_safety_check_in_persisted():
+    from datetime import datetime
+
     engine = get_engine(test=True)
     init_db(engine)
 
@@ -247,7 +249,7 @@ def test_safety_check_in_persisted():
         checkin = SafetyCheckInDB(
             booking_id="BK-001",
             provider_id="PROV-001",
-            check_in_time="2026-06-25T10:00:00",
+            check_in_time=datetime(2026, 6, 25, 10, 0, 0),
             selfie_confirmed=True,
             location_verified=True,
             trusted_contact_notified=True,
@@ -258,6 +260,6 @@ def test_safety_check_in_persisted():
     with get_session(engine) as session:
         saved = session.get(SafetyCheckInDB, "BK-001")
         assert saved is not None
-        assert saved.check_in_time == "2026-06-25T10:00:00"
+        assert saved.check_in_time == datetime(2026, 6, 25, 10, 0, 0)
         assert saved.selfie_confirmed
         assert saved.check_out_time is None
