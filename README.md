@@ -99,6 +99,8 @@ graph TB
 
 ## Security
 
+> ⚠️ **Demo**: las acciones de seguridad (SMS, selfie, bloqueo de proveedor, alerta al equipo de seguridad) están **simuladas** para la demo. Las tools de `safety_tools.py` devuelven `"simulated": true` para dejarlo explícito.
+
 - **PII Redaction**: CURP, phone numbers, emails, credit cards, addresses — redacted before reaching the LLM
 - **Prompt Injection**: 8 patterns detected (ES/EN) — blocked response without involving the LLM
 - **Escrow**: Payment held 48h post-service, released only with dual confirmation (user + provider)

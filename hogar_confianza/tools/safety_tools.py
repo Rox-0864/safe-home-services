@@ -1,3 +1,11 @@
+"""Herramientas de seguridad (demo).
+
+IMPORTANTE: las acciones de seguridad (SMS, selfie, bloqueo de proveedor,
+notificación al equipo de seguridad) están SIMULADAS para la demo. No hay
+integración real con SMS/telefonía ni con un equipo de seguridad. Cada
+respuesta incluye ``"simulated": True`` para dejarlo explícito.
+"""
+
 import json
 from datetime import datetime
 
@@ -72,6 +80,7 @@ def check_in_provider(
         session.commit()
 
     response = {
+        "simulated": True,
         "booking_id": booking_id,
         "event": "CHECK_IN",
         "provider": provider_name,
@@ -106,6 +115,7 @@ def check_out_provider(booking_id: str, provider_name: str, hours_worked: float)
             session.commit()
 
     return json.dumps({
+        "simulated": True,
         "booking_id": booking_id,
         "event": "CHECK_OUT",
         "provider": provider_name,
@@ -136,6 +146,7 @@ def notify_trusted_contact(
     message = templates.get(message_type, f"HOGARCONFIANZA: Actualización de servicio en {addr_str}")
 
     return json.dumps({
+        "simulated": True,
         "notified": True,
         "contact_phone": contact_phone[-4:].rjust(len(contact_phone), "*"),
         "message_sent": message,
@@ -146,6 +157,7 @@ def notify_trusted_contact(
 def report_incident(booking_id: str, incident_type: str, description: str) -> str:
     severity = "ALTA" if incident_type in ["robo", "violencia", "amenaza"] else "MEDIA"
     return json.dumps({
+        "simulated": True,
         "booking_id": booking_id,
         "incident_type": incident_type,
         "description": description,
@@ -175,6 +187,7 @@ def trigger_panic_button(
     lng = addr["lng"] if addr else None
 
     response = {
+        "simulated": True,
         "booking_id": booking_id,
         "event": "PANIC_BUTTON_ACTIVATED",
         "address": addr_str,

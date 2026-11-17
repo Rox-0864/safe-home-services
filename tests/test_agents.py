@@ -154,3 +154,15 @@ def test_get_session_service_returns_persistent():
 
     svc = get_session_service()
     assert svc is not None
+
+
+def test_safety_tools_are_marked_simulated():
+    import json
+
+    from hogar_confianza.tools.safety_tools import notify_trusted_contact, report_incident
+
+    r1 = json.loads(notify_trusted_contact("+525512345678", "provider_arrived", "Juan", "Calle 1"))
+    assert r1["simulated"] is True
+
+    r2 = json.loads(report_incident("BK-1", "robo", "test"))
+    assert r2["simulated"] is True
