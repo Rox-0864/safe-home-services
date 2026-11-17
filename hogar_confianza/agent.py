@@ -20,24 +20,24 @@ SECURITY_SCREEN = SecurityScreen()
 
 
 def before_model_callback(*, callback_context, llm_request):
-    user_inputs = []
     for msg in llm_request.contents or []:
         role = getattr(msg, 'role', None)
-        if role == 'user' and msg.parts:
-            for part in msg.parts:
-                text = getattr(part, 'text', None)
-                if text:
-                    user_inputs.append(text)
-
-    for text in user_inputs:
-        result = SECURITY_SCREEN.process(text)
-        if result["injection_detected"]:
-            from google.adk.models.llm_response import LlmResponse
-            from google.genai.types import Content, Part
-            warning = f"🚨 **{get_ui('security_alert_title')}**: {get_ui('security_alert_msg')}"
-            return LlmResponse(
-                content=Content(parts=[Part(text=warning)])
-            )
+        if role != 'user' or not msg.parts:
+            continue
+        for part in msg.parts:
+            text = getattr(part, 'text', None)
+            if not text:
+                continue
+            result = SECURITY_SCREEN.process(text)
+            if result["injection_detected"]:
+                from google.adk.models.llm_response import LlmResponse
+                from google.genai.types import Content, Part
+                warning = f"🚨 **{get_ui('security_alert_title')}**: {get_ui('security_alert_msg')}"
+                return LlmResponse(
+                    content=Content(parts=[Part(text=warning)])
+                )
+            # Redactar PII antes de que el texto llegue al LLM
+            part.text = result["redacted_text"]
 
     return None
 
