@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import logging
 
@@ -22,6 +23,12 @@ seed_providers(engine)
 set_db_engine(engine)
 
 app = FastAPI(title="HogarConfianza API", version="1.0.0")
+
+
+def _session_id_for(sub_name: str, payload: dict) -> str:
+    """Session id determinístico a partir del payload (estable entre restarts)."""
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:8]
+    return f"pubsub-{sub_name}-{digest}"
 
 session_service = InMemorySessionService()
 
@@ -83,7 +90,7 @@ async def trigger_pubsub(request: Request):
     except Exception:
         payload = {"raw": message_data}
 
-    session_id = f"pubsub-{sub_name}-{hash(str(payload)) % 10000}"
+    session_id = _session_id_for(sub_name, payload)
 
     try:
         await session_service.create_session(

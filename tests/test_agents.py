@@ -115,3 +115,20 @@ def test_model_is_shared_singleton():
     m1 = resolve_model_with_fallback()
     m2 = resolve_model_with_fallback()
     assert m1 is m2
+
+
+def test_session_id_deterministic():
+    from hogar_confianza.fast_api_app import _session_id_for
+
+    a = _session_id_for("sub", {"b": 2, "a": 1})
+    b = _session_id_for("sub", {"b": 2, "a": 1})
+    assert a == b
+    assert a.startswith("pubsub-sub-")
+
+
+def test_session_id_key_order_independent():
+    from hogar_confianza.fast_api_app import _session_id_for
+
+    a = _session_id_for("sub", {"a": 1, "b": 2})
+    b = _session_id_for("sub", {"b": 2, "a": 1})
+    assert a == b
