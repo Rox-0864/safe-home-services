@@ -3,12 +3,12 @@ import os
 from dotenv import load_dotenv
 
 from google.adk import Runner
-from google.adk.sessions import InMemorySessionService
 from google.genai.types import Content, Part
 
 from hogar_confianza.agent import root_agent
 from hogar_confianza.database.engine import get_engine, init_db, set_db_engine
 from hogar_confianza.database.seed import seed_providers
+from hogar_confianza.sessions import get_session_service
 
 
 load_dotenv()
@@ -20,7 +20,7 @@ async def main():
     seed_providers(engine)
     set_db_engine(engine)
 
-    session_service = InMemorySessionService()
+    session_service = get_session_service()
 
     runner = Runner(
         app_name="hogar-confianza",

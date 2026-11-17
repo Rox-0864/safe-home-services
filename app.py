@@ -3,7 +3,6 @@ import json
 
 import streamlit as st
 from google.adk import Runner
-from google.adk.sessions import InMemorySessionService
 from google.genai.types import Content, Part
 from sqlmodel import Session, select
 
@@ -12,6 +11,7 @@ from hogar_confianza.database.engine import get_db_engine, get_engine, init_db, 
 from hogar_confianza.database.models import BookingDB
 from hogar_confianza.database.seed import seed_providers
 from hogar_confianza.i18n import get_language, get_ui, set_language
+from hogar_confianza.sessions import get_session_service
 from hogar_confianza.tools.safety_tools import check_in_provider, check_out_provider, trigger_panic_button
 
 st.set_page_config(page_title=get_ui("page_title"), page_icon="🏠", layout="wide")
@@ -27,7 +27,7 @@ def init_app():
     seed_providers(engine)
     set_db_engine(engine)
 
-    session_service = InMemorySessionService()
+    session_service = get_session_service()
     runner = Runner(
         app_name="hogar-confianza",
         agent=root_agent,

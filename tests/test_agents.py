@@ -132,3 +132,25 @@ def test_session_id_key_order_independent():
     a = _session_id_for("sub", {"a": 1, "b": 2})
     b = _session_id_for("sub", {"b": 2, "a": 1})
     assert a == b
+
+
+def test_async_db_url_sqlite(monkeypatch):
+    from hogar_confianza.sessions import _async_db_url
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    url = _async_db_url()
+    assert url.startswith("sqlite+aiosqlite:///")
+
+
+def test_async_db_url_postgres(monkeypatch):
+    from hogar_confianza.sessions import _async_db_url
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@host/db")
+    assert _async_db_url() == "postgresql+asyncpg://user:pass@host/db"
+
+
+def test_get_session_service_returns_persistent():
+    from hogar_confianza.sessions import get_session_service
+
+    svc = get_session_service()
+    assert svc is not None

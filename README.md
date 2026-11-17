@@ -91,7 +91,7 @@ graph TB
 | **MCP** | 2 servers: service catalog (`get_service_info`) + Google Maps (`geocode_address`) |
 | **Before Model Callback** | `SecurityScreen` — PII redaction + injection detection, blocks before LLM |
 | **Human-in-the-Loop** | Escrow approval + payment release require explicit user confirmation |
-| **Memory** | Persistent sessions per user via `InMemorySessionService` |
+| **Memory** | Persistent sessions per user via `DatabaseSessionService` (SQLite local / Postgres en producción) |
 | **Evaluation Harness** | 8 real-world scenarios with LLM-as-judge, automated trace generation + scoring |
 | **Maps Integration** | Geocoding, distance calculation, place autocomplete (mock mode when no API key) |
 

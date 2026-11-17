@@ -6,12 +6,12 @@ import logging
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from google.adk import Runner
-from google.adk.sessions import InMemorySessionService
 from google.genai.types import Content, Part
 
 from hogar_confianza.agent import root_agent
 from hogar_confianza.database.engine import get_engine, init_db, set_db_engine
 from hogar_confianza.database.seed import seed_providers
+from hogar_confianza.sessions import get_session_service
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
@@ -30,7 +30,7 @@ def _session_id_for(sub_name: str, payload: dict) -> str:
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:8]
     return f"pubsub-{sub_name}-{digest}"
 
-session_service = InMemorySessionService()
+session_service = get_session_service()
 
 runner = Runner(
     app_name="hogar-confianza",
