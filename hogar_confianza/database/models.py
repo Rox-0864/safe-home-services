@@ -1,6 +1,15 @@
 from datetime import datetime
+from enum import Enum
 
 from sqlmodel import JSON, Field, SQLModel
+
+
+class BookingStatus(str, Enum):
+    PENDIENTE_APROBACION = "PENDIENTE_APROBACION"
+    CONFIRMADA = "CONFIRMADA"
+    RECHAZADA = "RECHAZADA"
+    COMPLETADA = "COMPLETADA"
+    RETENIDO = "RETENIDO"
 
 
 class ProviderDB(SQLModel, table=True):

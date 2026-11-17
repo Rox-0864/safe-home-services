@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlmodel import Session, select
 
 from hogar_confianza.database.engine import get_db_engine
-from hogar_confianza.database.models import BookingDB, ProviderDB, UserAddressDB
+from hogar_confianza.database.models import BookingDB, BookingStatus, ProviderDB, UserAddressDB
 from hogar_confianza.tools.maps_tools import geocode_address
 
 
@@ -312,7 +312,7 @@ def create_escrow_booking(
             provider_id=provider_id,
             service=service_type.lower(),
             description=description,
-            status="PENDIENTE_APROBACION",
+            status=BookingStatus.PENDIENTE_APROBACION,
             scheduled_date=scheduled_date,
             scheduled_time=scheduled_time,
             amount=amount,
@@ -324,7 +324,7 @@ def create_escrow_booking(
 
     response = {
         "booking_id": booking_id,
-        "status": "PENDIENTE_APROBACION",
+        "status": BookingStatus.PENDIENTE_APROBACION,
         "message": f"Reserva {booking_id} creada. Debe aprobar el depósito de ${amount:,.2f} MXN.",
         "amount_held": amount,
         "release_conditions": [
@@ -346,14 +346,14 @@ def approve_booking(booking_id: str) -> str:
         if not booking:
             return json.dumps({"error": "Reserva no encontrada"})
 
-        booking.status = "CONFIRMADA"
+        booking.status = BookingStatus.CONFIRMADA
         booking.escrow_held = True
         session.add(booking)
         session.commit()
 
         return json.dumps({
             "booking_id": booking_id,
-            "status": "CONFIRMADA",
+            "status": BookingStatus.CONFIRMADA,
             "message": f"Reserva {booking_id} confirmada. ${booking.amount:,.2f} MXN retenido en garantía.",
         }, ensure_ascii=False, indent=2)
 
@@ -365,13 +365,13 @@ def reject_booking(booking_id: str) -> str:
         if not booking:
             return json.dumps({"error": "Reserva no encontrada"})
 
-        booking.status = "RECHAZADA"
+        booking.status = BookingStatus.RECHAZADA
         session.add(booking)
         session.commit()
 
         return json.dumps({
             "booking_id": booking_id,
-            "status": "RECHAZADA",
+            "status": BookingStatus.RECHAZADA,
             "message": f"Reserva {booking_id} rechazada. No se realizó ningún cargo.",
         }, ensure_ascii=False, indent=2)
 
@@ -386,17 +386,17 @@ def release_payment(booking_id: str, provider_confirmed: bool, user_confirmed: b
         if not provider_confirmed or not user_confirmed:
             return json.dumps({
                 "booking_id": booking_id,
-                "status": "RETENIDO",
+                "status": BookingStatus.RETENIDO,
                 "message": "Ambas partes deben confirmar la finalización del servicio para liberar el pago.",
             })
 
-        booking.status = "COMPLETADA"
+        booking.status = BookingStatus.COMPLETADA
         booking.escrow_held = False
         session.add(booking)
         session.commit()
 
         return json.dumps({
             "booking_id": booking_id,
-            "status": "COMPLETADA",
+            "status": BookingStatus.COMPLETADA,
             "message": f"Pago de ${booking.amount:,.2f} MXN liberado. Ventana de 48h para reclamos iniciada.",
         }, ensure_ascii=False, indent=2)
