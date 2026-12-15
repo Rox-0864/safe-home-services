@@ -33,7 +33,7 @@ AMOUNT_TOLERANCE_MXN = 0.01
 _CONCEPT_LIMIT = 40
 
 
-class PaymentNotConfigured(RuntimeError):
+class PaymentNotConfigured(RuntimeError):  # noqa: N818
     """Falta configuración para cobrar (API key o cuenta bancaria)."""
 
 

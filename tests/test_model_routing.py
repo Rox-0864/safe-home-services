@@ -1,5 +1,3 @@
-import os
-
 from hogar_confianza._model import _create_llm, resolve_model
 
 

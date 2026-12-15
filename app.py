@@ -11,22 +11,22 @@ from hogar_confianza.platform_secrets import load_platform_secrets
 load_platform_secrets()
 
 from google.adk import Runner  # noqa: E402
-from google.genai.types import Content, Part
-from sqlmodel import Session, select
+from google.genai.types import Content, Part  # noqa: E402
+from sqlmodel import Session, select  # noqa: E402
 
-from hogar_confianza.agent import root_agent
-from hogar_confianza.database.engine import get_db_engine, get_engine, init_db, set_db_engine
-from hogar_confianza.database.models import BookingDB, PaymentStatus, ProviderDB
-from hogar_confianza.database.seed import seed_providers
-from hogar_confianza.i18n import get_language, get_service_label, get_ui, set_language
-from hogar_confianza.payments.client import PeyApiError
-from hogar_confianza.payments.service import (
+from hogar_confianza.agent import root_agent  # noqa: E402
+from hogar_confianza.database.engine import get_db_engine, get_engine, init_db, set_db_engine  # noqa: E402
+from hogar_confianza.database.models import BookingDB, PaymentStatus, ProviderDB  # noqa: E402
+from hogar_confianza.database.seed import seed_providers  # noqa: E402
+from hogar_confianza.i18n import get_language, get_service_label, get_ui, set_language  # noqa: E402
+from hogar_confianza.payments.client import PeyApiError  # noqa: E402
+from hogar_confianza.payments.service import (  # noqa: E402
     PaymentNotConfigured,
     PaymentService,
     PaymentStateError,
 )
-from hogar_confianza.sessions import get_session_service
-from hogar_confianza.tools.safety_tools import check_in_provider, check_out_provider, trigger_panic_button
+from hogar_confianza.sessions import get_session_service  # noqa: E402
+from hogar_confianza.tools.safety_tools import check_in_provider, check_out_provider, trigger_panic_button  # noqa: E402
 
 POLL_INTERVAL_SECONDS = 5
 POLL_MAX_ATTEMPTS = 72

@@ -56,8 +56,14 @@ UI = {
     "panic_button": {"es": "Botón de Pánico", "en": "Panic Button"},
     "chat_input": {"es": "¿Qué servicio necesitas?", "en": "What service do you need?"},
     "welcome": {
-        "es": "¡Hola! 👋 Soy tu asistente de HogarConfianza. Te ayudo a encontrar un profesional verificado y a pagarle directo con CoDi. ¿Qué servicio necesitás?",
-        "en": "Hi! 👋 I'm your Safe Home Services assistant. I'll help you find a verified professional and pay them directly with CoDi. What service do you need?",
+        "es": (
+            "¡Hola! 👋 Soy tu asistente de HogarConfianza. Te ayudo a encontrar "
+            "un profesional verificado y a pagarle directo con CoDi. ¿Qué servicio necesitás?"
+        ),
+        "en": (
+            "Hi! 👋 I'm your Safe Home Services assistant. I'll help you find a "
+            "verified professional and pay them directly with CoDi. What service do you need?"
+        ),
     },
     "quick_hint": {"es": "Elegí un servicio o escribí abajo:", "en": "Pick a service or type below:"},
     "spinner": {"es": "Pensando...", "en": "Thinking..."},

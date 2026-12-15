@@ -30,7 +30,8 @@ def _create_llm(model_name: str) -> BaseLlm:
         kwargs = {}
         # DeepSeek V4 razona por defecto; con tools conviene el modo directo.
         # ADK_DEEPSEEK_THINKING=on lo habilita si se necesita.
-        if model_name.startswith("deepseek/") and os.getenv("ADK_DEEPSEEK_THINKING", "off").lower() not in ("on", "1", "true"):
+        thinking_off = os.getenv("ADK_DEEPSEEK_THINKING", "off").lower() not in ("on", "1", "true")
+        if model_name.startswith("deepseek/") and thinking_off:
             kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
         return LiteLlm(model=model_name, **kwargs)
     return LLMRegistry.new_llm(model_name)
