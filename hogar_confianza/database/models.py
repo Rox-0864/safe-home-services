@@ -22,6 +22,8 @@ class PaymentStatus(str, Enum):
 
 
 class ProviderDB(SQLModel, table=True):
+    # Idempotente ante hot-reload de Streamlit/ADK: redefinir la tabla
+    __table_args__ = {"extend_existing": True}
     __tablename__ = "providers"
 
     id: str = Field(primary_key=True)
@@ -42,6 +44,8 @@ class ProviderDB(SQLModel, table=True):
 
 
 class BookingDB(SQLModel, table=True):
+    # Idempotente ante hot-reload de Streamlit/ADK: redefinir la tabla
+    __table_args__ = {"extend_existing": True}
     __tablename__ = "bookings"
 
     id: str = Field(primary_key=True)
@@ -58,6 +62,8 @@ class BookingDB(SQLModel, table=True):
 
 
 class PaymentDB(SQLModel, table=True):
+    # Idempotente ante hot-reload de Streamlit/ADK: redefinir la tabla
+    __table_args__ = {"extend_existing": True}
     """Cobro CoDi asociado a una reserva.
 
     El dinero se liquida directo a la cuenta del proveedor (`bank_account_id`);
@@ -84,6 +90,8 @@ class PaymentDB(SQLModel, table=True):
 
 
 class ProviderPaymentAccountDB(SQLModel, table=True):
+    # Idempotente ante hot-reload de Streamlit/ADK: redefinir la tabla
+    __table_args__ = {"extend_existing": True}
     """Cuenta bancaria (CLABE) registrada en pey para recibir pagos de un proveedor."""
 
     __tablename__ = "provider_payment_accounts"
@@ -97,6 +105,8 @@ class ProviderPaymentAccountDB(SQLModel, table=True):
 
 
 class WebhookEventDB(SQLModel, table=True):
+    # Idempotente ante hot-reload de Streamlit/ADK: redefinir la tabla
+    __table_args__ = {"extend_existing": True}
     """Registro de webhooks recibidos para deduplicar entregas (idempotencia)."""
 
     __tablename__ = "webhook_events"
@@ -109,6 +119,8 @@ class WebhookEventDB(SQLModel, table=True):
 
 
 class SafetyCheckInDB(SQLModel, table=True):
+    # Idempotente ante hot-reload de Streamlit/ADK: redefinir la tabla
+    __table_args__ = {"extend_existing": True}
     __tablename__ = "safety_checkins"
 
     booking_id: str = Field(primary_key=True)
@@ -121,6 +133,8 @@ class SafetyCheckInDB(SQLModel, table=True):
 
 
 class UserAddressDB(SQLModel, table=True):
+    # Idempotente ante hot-reload de Streamlit/ADK: redefinir la tabla
+    __table_args__ = {"extend_existing": True}
     __tablename__ = "user_addresses"
 
     id: str = Field(primary_key=True)
