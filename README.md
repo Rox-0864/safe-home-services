@@ -42,6 +42,9 @@ graph TB
     Matching --> MapsAPI["🗺️ Google Maps"]
     Matching --> Catalog["📦 MCP Server"]
     Booking -->|approve| HITL["👤 HITL"]
+    Booking -->|"QR CoDi + polling"| Pey["💳 pey API (production)"]
+    Pey -->|"payment_received webhook"| Webhook["🔔 /webhooks/pey"]
+    Pey -->|"settles directly"| Bank["🏦 Provider bank account"]
     Safety --> Contact["📱 Trusted Contact"]
 ```
 
