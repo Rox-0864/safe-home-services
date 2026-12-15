@@ -46,7 +46,10 @@ la demo usa polling para no depender de infraestructura extra.
 > `bankAccountId` del proveedor, pago CoDi real de $0.01 desde la app de **Banco Azteca**.
 > pey devolvió la transacción `01M9VGXYY7CG7EAKS268YE6JX4` (status `PAID`, método `CODI`);
 > `PaymentService.sync_charge` dejó el pago en `PAGADO` y la reserva en `CONFIRMADA` con
-> `escrow_held=False` (liquidación directa al proveedor).
+> `escrow_held=False` (liquidación directa al proveedor). Un segundo pago desde Banamex
+> (reserva `BK-20261214-E13161`, QR `35443cace3`, `trackingKey 085903527784334864`) también
+> quedó registrado, pero **~70 minutos después** (tx `01M9VJSH24A9M1ZB704T1CMYD3`,
+> `bankCode 40002`): la conciliación de pey depende del banco pagador.
 
 ---
 
@@ -202,10 +205,11 @@ curl -i -X POST http://localhost:8080/webhooks/pey -H 'Content-Type: application
   usa polling. Para webhooks en producción, `DATABASE_URL` a Postgres.
 - **Reembolsos**: no hay devolución automática; se acuerda entre las partes.
 - **Datos de prueba**: la CLABE de test acepta solo $0.01 y no devuelve el dinero.
-- **Banco pagador**: tiene que mandar un mensaje **CoDi**. Banco Azteca funciona
-  (verificado). Banamex, al menos con la cuenta de prueba, mandó SPEI directo a la CLABE:
-  el dinero llegó pero pey **no** registra la transacción, así que el polling no confirma.
-  Si el banco del cliente no envía CoDi, no aparece pago en pey.
+- **Demora de conciliación según el banco**: Banco Azteca registra el pago en pey
+  **al instante** (verificado). Banamex lo registró **~70 minutos después** (mismo pago,
+  `trackingKey` idéntico): con la expiración de 900 s el polling puede marcar `EXPIRADO`
+  antes de que pey concilie. En producción el webhook cubre ese caso; para el demo se
+  usa Banco Azteca o una expiración más larga.
 - **`bankAccountId` obligatorio para atribución**: un QR sin `bankAccountId` usa la cuenta
   vinculada a la API key; el cobro sale, pero la atribución a la reserva depende del evento
   de pey. El servicio resuelve la cuenta del proveedor y la pasa siempre.
