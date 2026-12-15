@@ -305,6 +305,19 @@ def sidebar_ui():
                         break
 
 
+def send_prompt(prompt: str, runner, session_service) -> None:
+    """Agrega el mensaje del usuario, corre el agente y re-renderiza."""
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    with st.chat_message("user"):
+        st.markdown(prompt)
+    with st.chat_message("assistant"):
+        with st.spinner(get_ui("spinner")):
+            response = run_agent(prompt, runner, session_service)
+        parse_and_render(response)
+    st.session_state.messages.append({"role": "assistant", "content": response})
+    st.rerun()
+
+
 def main():
     lang = st.query_params.get("lang", st.session_state.get("language", "es"))
     st.session_state.language = lang
@@ -313,7 +326,7 @@ def main():
     runner, session_service = init_app()
 
     if "messages" not in st.session_state:
-        st.session_state.messages = []
+        st.session_state.messages = [{"role": "assistant", "content": get_ui("welcome")}]
 
     sidebar_ui()
 
@@ -329,17 +342,23 @@ def main():
                 else:
                     st.markdown(msg["content"])
 
-        if prompt := st.chat_input(get_ui("chat_input")):
-            st.session_state.messages.append({"role": "user", "content": prompt})
-            with st.chat_message("user"):
-                st.markdown(prompt)
+        if len(st.session_state.messages) <= 1:
+            st.caption(get_ui("quick_hint"))
+            quick = [
+                ("quick_plumbing", "plomería", "plumbing"),
+                ("quick_electricity", "electricidad", "electricity"),
+                ("quick_cleaning", "limpieza", "cleaning"),
+                ("quick_painting", "pintura", "painting"),
+            ]
+            cols = st.columns(len(quick))
+            for col, (key, es, en) in zip(cols, quick):
+                with col:
+                    if st.button(get_ui(key), use_container_width=True):
+                        service = es if get_language() == "es" else en
+                        send_prompt(f"Necesito un servicio de {service}", runner, session_service)
 
-            with st.chat_message("assistant"):
-                with st.spinner(get_ui("spinner")):
-                    response = run_agent(prompt, runner, session_service)
-                parse_and_render(response)
-                st.session_state.messages.append({"role": "assistant", "content": response})
-                st.rerun()
+        if prompt := st.chat_input(get_ui("chat_input")):
+            send_prompt(prompt, runner, session_service)
 
 
 if __name__ == "__main__":
