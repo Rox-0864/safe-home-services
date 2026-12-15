@@ -214,6 +214,25 @@ curl -i -X POST http://localhost:8080/webhooks/pey -H 'Content-Type: application
   vinculada a la API key; el cobro sale, pero la atribución a la reserva depende del evento
   de pey. El servicio resuelve la cuenta del proveedor y la pasa siempre.
 
+### Decisión de producto: cuándo se cobra (no implementado en este demo)
+
+**Implementación actual**: el QR se genera al crear la reserva; el cliente paga antes de
+que el prestador llegue (`PENDIENTE_PAGO` → `CONFIRMADA`). Es simple y compatible con
+"sin escrow", pero le pasa todo el riesgo al cliente y CoDi no permite captura previa ni
+liberación tipo escrow (es push, y el reembolso es manual).
+
+| Momento del cobro | Riesgo del cliente | Riesgo del prestador | Fit con CoDi |
+|---|---|---|---|
+| Al reservar (actual) | alto: pagó y espera | bajo | ok |
+| Al llegar (check-in) | medio: ya vio que llegó | medio | muy bueno |
+| Anticipo + saldo al terminar | medio | medio | bueno, más complejo |
+
+**Evolución recomendada**: reservar no cobra (reserva `CONFIRMADA` sin dinero); el cobro
+se dispara en el check-in del prestador (el `SafetyAgent` ya tiene check-in/check-out) y
+el cliente escanea el QR con el prestador delante. Para trabajos con materiales (plomería,
+impermeabilización): anticipo + saldo al terminar, como ya se hace en el rubro. No cambia
+la regla de oro (sin custodia: el dinero sigue yendo directo al prestador).
+
 ---
 
 ## 9. Troubleshooting
