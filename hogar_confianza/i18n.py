@@ -17,6 +17,26 @@ def get_ui(key: str) -> str:
     return UI.get(key, {}).get(_current_language, UI.get(key, {}).get("es", key))
 
 
+SERVICE_LABELS = {
+    "plomeria": {"es": "🔧 Plomería", "en": "🔧 Plumbing"},
+    "electricidad": {"es": "⚡ Electricidad", "en": "⚡ Electricity"},
+    "limpieza": {"es": "🧹 Limpieza", "en": "🧹 Cleaning"},
+    "pintura": {"es": "🎨 Pintura", "en": "🎨 Painting"},
+    "cerrajeria": {"es": "🔑 Cerrajería", "en": "🔑 Locksmith"},
+    "carpinteria": {"es": "🪚 Carpintería", "en": "🪚 Carpentry"},
+    "jardineria": {"es": "🌿 Jardinería", "en": "🌿 Gardening"},
+    "albañileria": {"es": "🧱 Albañilería", "en": "🧱 Masonry"},
+    "impermeabilizacion": {"es": "🏠 Impermeabilización", "en": "🏠 Waterproofing"},
+}
+
+
+def get_service_label(service: str) -> str:
+    entry = SERVICE_LABELS.get(service)
+    if entry:
+        return entry.get(_current_language, entry.get("es", service))
+    return service.replace("_", " ").capitalize()
+
+
 def get_prompt(key: str) -> str:
     return AGENT_PROMPTS.get(key, {}).get(_current_language, AGENT_PROMPTS.get(key, {}).get("es", ""))
 
@@ -40,10 +60,6 @@ UI = {
         "en": "Hi! 👋 I'm your Safe Home Services assistant. I'll help you find a verified professional and pay them directly with CoDi. What service do you need?",
     },
     "quick_hint": {"es": "Elegí un servicio o escribí abajo:", "en": "Pick a service or type below:"},
-    "quick_plumbing": {"es": "🔧 Plomería", "en": "🔧 Plumbing"},
-    "quick_electricity": {"es": "⚡ Electricidad", "en": "⚡ Electricity"},
-    "quick_cleaning": {"es": "🧹 Limpieza", "en": "🧹 Cleaning"},
-    "quick_painting": {"es": "🎨 Pintura", "en": "🎨 Painting"},
     "spinner": {"es": "Pensando...", "en": "Thinking..."},
     "verified": {"es": "Verificado", "en": "Verified"},
     "not_verified": {"es": "No verificado", "en": "Not verified"},

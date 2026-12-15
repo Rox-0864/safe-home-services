@@ -16,9 +16,9 @@ from sqlmodel import Session, select
 
 from hogar_confianza.agent import root_agent
 from hogar_confianza.database.engine import get_db_engine, get_engine, init_db, set_db_engine
-from hogar_confianza.database.models import BookingDB, PaymentStatus
+from hogar_confianza.database.models import BookingDB, PaymentStatus, ProviderDB
 from hogar_confianza.database.seed import seed_providers
-from hogar_confianza.i18n import get_language, get_ui, set_language
+from hogar_confianza.i18n import get_language, get_service_label, get_ui, set_language
 from hogar_confianza.payments.client import PeyApiError
 from hogar_confianza.payments.service import (
     PaymentNotConfigured,
@@ -305,6 +305,26 @@ def sidebar_ui():
                         break
 
 
+_SERVICE_ORDER = [
+    "plomeria",
+    "electricidad",
+    "limpieza",
+    "pintura",
+    "cerrajeria",
+    "carpinteria",
+    "jardineria",
+    "albañileria",
+    "impermeabilizacion",
+]
+
+
+def available_services() -> list[str]:
+    with Session(get_db_engine()) as session:
+        found = set(session.exec(select(ProviderDB.service).distinct()).all())
+    ordered = [s for s in _SERVICE_ORDER if s in found]
+    return ordered + sorted(found - set(ordered))
+
+
 def send_prompt(prompt: str, runner, session_service) -> None:
     """Agrega el mensaje del usuario, corre el agente y re-renderiza."""
     st.session_state.messages.append({"role": "user", "content": prompt})
@@ -344,18 +364,17 @@ def main():
 
         if len(st.session_state.messages) <= 1:
             st.caption(get_ui("quick_hint"))
-            quick = [
-                ("quick_plumbing", "plomería", "plumbing"),
-                ("quick_electricity", "electricidad", "electricity"),
-                ("quick_cleaning", "limpieza", "cleaning"),
-                ("quick_painting", "pintura", "painting"),
-            ]
-            cols = st.columns(len(quick))
-            for col, (key, es, en) in zip(cols, quick):
-                with col:
-                    if st.button(get_ui(key), use_container_width=True):
-                        service = es if get_language() == "es" else en
-                        send_prompt(f"Necesito un servicio de {service}", runner, session_service)
+            services = available_services()
+            for start in range(0, len(services), 4):
+                cols = st.columns(4)
+                for col, service in zip(cols, services[start:start + 4]):
+                    with col:
+                        if st.button(
+                            get_service_label(service),
+                            key=f"svc_{service}",
+                            use_container_width=True,
+                        ):
+                            send_prompt(f"Necesito un servicio de {service}", runner, session_service)
 
         if prompt := st.chat_input(get_ui("chat_input")):
             send_prompt(prompt, runner, session_service)
