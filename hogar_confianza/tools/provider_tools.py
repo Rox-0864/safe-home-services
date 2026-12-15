@@ -1,15 +1,35 @@
 import json
 import math
-import random
 import re
+import secrets
 import unicodedata
 from datetime import datetime
 
 from sqlmodel import Session, select
 
 from hogar_confianza.database.engine import get_db_engine
-from hogar_confianza.database.models import BookingDB, BookingStatus, ProviderDB, UserAddressDB
+from hogar_confianza.database.models import (
+    BookingDB,
+    BookingStatus,
+    PaymentDB,
+    PaymentStatus,
+    ProviderDB,
+    UserAddressDB,
+)
 from hogar_confianza.tools.maps_tools import geocode_address
+
+
+def _new_id(prefix: str) -> str:
+    """ID corto y sin colisiones (el random de 3 dígitos anterior chocaba)."""
+    return f"{prefix}-{datetime.now().strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
+
+
+def _user_id_from_phone(user_phone: str) -> str:
+    """El LLM recibe el teléfono redactado; no lo usamos como identificador si lo está."""
+    phone = (user_phone or "").strip()
+    if not phone or "REDACTED" in phone.upper():
+        return "web-user"
+    return phone
 
 
 def _normalize(s: str) -> str:
@@ -220,6 +240,7 @@ def _find_or_create_address(session, user_id: str, address: dict) -> UserAddress
         select(UserAddressDB).where(
             UserAddressDB.user_id == user_id,
             UserAddressDB.calle == address.get("calle", ""),
+            UserAddressDB.numero_exterior == address.get("numero_exterior"),
             UserAddressDB.colonia == address.get("colonia", ""),
             UserAddressDB.zip_code == address.get("zip_code", ""),
         )
@@ -228,7 +249,7 @@ def _find_or_create_address(session, user_id: str, address: dict) -> UserAddress
         return existing
 
     addr = UserAddressDB(
-        id=f"ADDR-{datetime.now().strftime('%Y%m%d')}-{random.randint(100, 999)}",
+        id=_new_id("ADDR"),
         user_id=user_id,
         calle=address.get("calle", ""),
         numero_exterior=address.get("numero_exterior"),
@@ -248,7 +269,7 @@ def _find_or_create_address(session, user_id: str, address: dict) -> UserAddress
     return addr
 
 
-def create_escrow_booking(
+def create_booking(
     provider_id: str,
     service_type: str,
     description: str,
@@ -256,10 +277,14 @@ def create_escrow_booking(
     scheduled_date: str,
     scheduled_time: str,
     user_name: str,
-    user_phone: str,
+    user_phone: str = "",
     address: dict | None = None,
 ) -> str:
-    """Crea una reserva con depósito en garantía (escrow).
+    """Crea una reserva que queda pendiente de pago por CoDi.
+
+    El pago se cobra directo a la cuenta del proveedor: la plataforma no retiene
+    ni dispersa el dinero. Después de crear la reserva, generá el QR con
+    create_codi_payment(booking_id).
 
     Antes de llamar a esta función, usa geocode_address() para convertir
     la dirección del usuario en un diccionario con coordenadas.
@@ -272,7 +297,7 @@ def create_escrow_booking(
         scheduled_date: Fecha agendada en formato YYYY-MM-DD.
         scheduled_time: Horario en formato HH:MM (24h).
         user_name: Nombre completo del usuario.
-        user_phone: Teléfono del usuario.
+        user_phone: Teléfono del usuario (puede venir redactado; no es obligatorio).
         address: Diccionario con la dirección (usar geocode_address primero).
                 Claves: calle, colonia, zip_code, ciudad, estado, lat, lng.
     """
@@ -298,22 +323,23 @@ def create_escrow_booking(
             "formatted_address": result.get("formatted_address", ""),
         }
 
-    booking_id = f"BK-{datetime.now().strftime('%Y%m%d')}-{random.randint(100, 999)}"
+    booking_id = _new_id("BK")
+    user_id = _user_id_from_phone(user_phone)
 
     engine = get_db_engine()
     with Session(engine) as session:
         address_id = None
         if address:
-            addr = _find_or_create_address(session, user_phone, address)
+            addr = _find_or_create_address(session, user_id, address)
             address_id = addr.id
 
         booking = BookingDB(
             id=booking_id,
-            user_id=user_phone,
+            user_id=user_id,
             provider_id=provider_id,
             service=service_type.lower(),
             description=description,
-            status=BookingStatus.PENDIENTE_APROBACION,
+            status=BookingStatus.PENDIENTE_PAGO,
             scheduled_date=scheduled_date,
             scheduled_time=scheduled_time,
             amount=amount,
@@ -325,14 +351,15 @@ def create_escrow_booking(
 
     response = {
         "booking_id": booking_id,
-        "status": BookingStatus.PENDIENTE_APROBACION,
-        "message": f"Reserva {booking_id} creada. Debe aprobar el depósito de ${amount:,.2f} MXN.",
-        "amount_held": amount,
-        "release_conditions": [
-            "El pago se libera al proveedor 48h después de completar el servicio",
-            "El usuario puede reportar incidentes durante la ventana de 48h",
-            "Si hay disputa, el monto queda retenido hasta resolución",
-        ],
+        "status": BookingStatus.PENDIENTE_PAGO,
+        "amount": amount,
+        "currency": "MXN",
+        "payment_required": True,
+        "message": (
+            f"Reserva {booking_id} creada por ${amount:,.2f} MXN. "
+            "Generá el cobro CoDi para pagar; el dinero se liquida directo al proveedor."
+        ),
+        "next_step": "create_codi_payment",
     }
     if address_id:
         response["address_id"] = address_id
@@ -340,22 +367,46 @@ def create_escrow_booking(
     return json.dumps(response, ensure_ascii=False, indent=2)
 
 
+# Alias de compatibilidad: el flujo anterior se llamaba "escrow" pero ya no retiene fondos.
+create_escrow_booking = create_booking
+
+
 def approve_booking(booking_id: str) -> str:
+    """Confirma una reserva cuyo pago CoDi ya fue validado.
+
+    El webhook o el polling normalmente confirman la reserva automáticamente;
+    esta función sirve como confirmación manual idempotente.
+    """
     engine = get_db_engine()
     with Session(engine) as session:
         booking = session.get(BookingDB, booking_id)
         if not booking:
             return json.dumps({"error": "Reserva no encontrada"})
 
+        if booking.status == BookingStatus.CONFIRMADA:
+            return json.dumps({
+                "booking_id": booking_id,
+                "status": BookingStatus.CONFIRMADA,
+                "message": f"La reserva {booking_id} ya estaba confirmada.",
+            }, ensure_ascii=False, indent=2)
+
+        payment = session.get(PaymentDB, booking_id)
+        if payment is None or payment.status != PaymentStatus.PAGADO:
+            return json.dumps({
+                "booking_id": booking_id,
+                "status": booking.status,
+                "error": "payment_required",
+                "message": "La reserva todavía no tiene un pago CoDi confirmado.",
+            }, ensure_ascii=False, indent=2)
+
         booking.status = BookingStatus.CONFIRMADA
-        booking.escrow_held = True
         session.add(booking)
         session.commit()
 
         return json.dumps({
             "booking_id": booking_id,
             "status": BookingStatus.CONFIRMADA,
-            "message": f"Reserva {booking_id} confirmada. ${booking.amount:,.2f} MXN retenido en garantía.",
+            "message": f"Reserva {booking_id} confirmada con pago CoDi.",
         }, ensure_ascii=False, indent=2)
 
 
@@ -366,38 +417,78 @@ def reject_booking(booking_id: str) -> str:
         if not booking:
             return json.dumps({"error": "Reserva no encontrada"})
 
+        if booking.status == BookingStatus.COMPLETADA:
+            return json.dumps({
+                "booking_id": booking_id,
+                "status": booking.status,
+                "error": "invalid_state",
+                "message": "No se puede rechazar una reserva completada.",
+            }, ensure_ascii=False, indent=2)
+
+        payment = session.get(PaymentDB, booking_id)
+        payment_was_paid = payment is not None and payment.status == PaymentStatus.PAGADO
+        if payment is not None and payment.status == PaymentStatus.PENDIENTE:
+            payment.status = PaymentStatus.CANCELADO
+            session.add(payment)
+
         booking.status = BookingStatus.RECHAZADA
         session.add(booking)
         session.commit()
 
+        if payment_was_paid:
+            note = "El pago ya se liquidó directo al proveedor; cualquier devolución se acuerda entre las partes."
+        else:
+            note = "No se realizó ningún cargo."
         return json.dumps({
             "booking_id": booking_id,
             "status": BookingStatus.RECHAZADA,
-            "message": f"Reserva {booking_id} rechazada. No se realizó ningún cargo.",
+            "message": f"Reserva {booking_id} rechazada. {note}",
         }, ensure_ascii=False, indent=2)
 
 
-def release_payment(booking_id: str, provider_confirmed: bool, user_confirmed: bool) -> str:
+def complete_service(booking_id: str, provider_confirmed: bool, user_confirmed: bool) -> str:
+    """Marca el servicio como completado (no mueve dinero: el pago ya fue directo)."""
     engine = get_db_engine()
     with Session(engine) as session:
         booking = session.get(BookingDB, booking_id)
         if not booking:
             return json.dumps({"error": "Reserva no encontrada"})
 
+        if booking.status == BookingStatus.COMPLETADA:
+            return json.dumps({
+                "booking_id": booking_id,
+                "status": BookingStatus.COMPLETADA,
+                "message": "El servicio ya estaba marcado como completado.",
+            }, ensure_ascii=False, indent=2)
+
+        if booking.status != BookingStatus.CONFIRMADA:
+            return json.dumps({
+                "booking_id": booking_id,
+                "status": booking.status,
+                "error": "invalid_state",
+                "message": "Solo se puede completar una reserva confirmada y pagada.",
+            }, ensure_ascii=False, indent=2)
+
         if not provider_confirmed or not user_confirmed:
             return json.dumps({
                 "booking_id": booking_id,
-                "status": BookingStatus.RETENIDO,
-                "message": "Ambas partes deben confirmar la finalización del servicio para liberar el pago.",
-            })
+                "status": BookingStatus.CONFIRMADA,
+                "message": "Ambas partes deben confirmar la finalización del servicio.",
+            }, ensure_ascii=False, indent=2)
 
         booking.status = BookingStatus.COMPLETADA
-        booking.escrow_held = False
         session.add(booking)
         session.commit()
 
         return json.dumps({
             "booking_id": booking_id,
             "status": BookingStatus.COMPLETADA,
-            "message": f"Pago de ${booking.amount:,.2f} MXN liberado. Ventana de 48h para reclamos iniciada.",
+            "message": (
+                f"Servicio completado. El pago de ${booking.amount:,.2f} MXN ya se liquidó "
+                "directo al proveedor vía CoDi."
+            ),
         }, ensure_ascii=False, indent=2)
+
+
+# Alias de compatibilidad con el flujo anterior.
+release_payment = complete_service

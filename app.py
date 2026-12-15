@@ -1,18 +1,35 @@
 import asyncio
+import base64
 import json
 
 import streamlit as st
-from google.adk import Runner
+
+from hogar_confianza.platform_secrets import load_platform_secrets
+
+# Streamlit Cloud entrega credenciales vía st.secrets; exportarlas antes de
+# importar agent/config, que leen os.environ al cargarse.
+load_platform_secrets()
+
+from google.adk import Runner  # noqa: E402
 from google.genai.types import Content, Part
 from sqlmodel import Session, select
 
 from hogar_confianza.agent import root_agent
 from hogar_confianza.database.engine import get_db_engine, get_engine, init_db, set_db_engine
-from hogar_confianza.database.models import BookingDB
+from hogar_confianza.database.models import BookingDB, PaymentStatus
 from hogar_confianza.database.seed import seed_providers
 from hogar_confianza.i18n import get_language, get_ui, set_language
+from hogar_confianza.payments.client import PeyApiError
+from hogar_confianza.payments.service import (
+    PaymentNotConfigured,
+    PaymentService,
+    PaymentStateError,
+)
 from hogar_confianza.sessions import get_session_service
 from hogar_confianza.tools.safety_tools import check_in_provider, check_out_provider, trigger_panic_button
+
+POLL_INTERVAL_SECONDS = 5
+POLL_MAX_ATTEMPTS = 72
 
 st.set_page_config(page_title=get_ui("page_title"), page_icon="🏠", layout="wide")
 
@@ -100,8 +117,9 @@ def render_booking_info(text: str):
         if "booking_id" in data:
             st.success(f"📋 {get_ui('bookings_title')} {data['booking_id']}")
             st.markdown(f"**{get_ui('status')}**: {data.get('status', 'N/A')}")
-            if "amount_held" in data:
-                st.markdown(f"**{get_ui('amount')}**: ${data['amount_held']:,.2f} MXN")
+            amount = data.get("amount", data.get("amount_held"))
+            if amount is not None:
+                st.markdown(f"**{get_ui('amount')}**: ${amount:,.2f} MXN")
             if "message" in data:
                 st.info(data["message"])
             return True
@@ -123,6 +141,97 @@ def get_user_bookings() -> list:
         stmt = select(BookingDB)
         bookings = session.exec(stmt).all()
         return bookings
+
+
+def _payment_service() -> PaymentService:
+    return PaymentService()
+
+
+def _sync_payment(booking_id: str) -> None:
+    try:
+        view = _payment_service().sync_charge(booking_id)
+    except (PaymentNotConfigured, PaymentStateError, PeyApiError) as exc:
+        st.error(f"{get_ui('payment_error')}: {exc}")
+        return
+    except Exception as exc:  # noqa: BLE001 - la UI no debe romperse por un fallo de red
+        st.error(f"{get_ui('payment_error')}: {exc}")
+        return
+    if view.paid:
+        st.success(f"✅ {get_ui('payment_paid')}")
+        st.rerun()
+
+
+def _create_payment(booking_id: str) -> None:
+    try:
+        _payment_service().create_charge(booking_id)
+    except PaymentNotConfigured:
+        st.warning(get_ui("payment_not_configured"))
+        return
+    except (PaymentStateError, PeyApiError) as exc:
+        st.error(f"{get_ui('payment_error')}: {exc}")
+        return
+    st.rerun()
+
+
+@st.fragment(run_every=POLL_INTERVAL_SECONDS)
+def payment_poll_fragment(booking_id: str) -> None:
+    key = f"poll_{booking_id}"
+    attempts = int(st.session_state.get(key, 0))
+    if attempts >= POLL_MAX_ATTEMPTS:
+        return
+    st.session_state[key] = attempts + 1
+    try:
+        view = _payment_service().sync_charge(booking_id)
+    except Exception:  # noqa: BLE001 - polling silencioso, el botón manual reporta el error
+        return
+    if view.paid:
+        st.success(f"✅ {get_ui('payment_paid')}")
+        st.rerun(scope="app")
+
+
+def render_payment_section(booking: BookingDB) -> None:
+    st.markdown(f"**{get_ui('payment_section')}**")
+    try:
+        view = _payment_service().get_payment(booking.id)
+    except Exception as exc:  # noqa: BLE001
+        st.caption(f"{get_ui('payment_error')}: {exc}")
+        return
+
+    if view is None or view.status is None:
+        if st.button(get_ui("generate_qr"), key=f"gen_{booking.id}", use_container_width=True):
+            _create_payment(booking.id)
+        return
+
+    if view.status == PaymentStatus.PAGADO:
+        st.success(f"✅ {get_ui('payment_paid')}")
+        if view.transaction_id:
+            st.caption(f"{get_ui('payment_tx')}: {view.transaction_id}")
+        return
+
+    if view.status == PaymentStatus.EXPIRADO:
+        st.warning(get_ui("payment_expired"))
+        if st.button(get_ui("generate_qr"), key=f"regen_{booking.id}", use_container_width=True):
+            _create_payment(booking.id)
+        return
+
+    if view.status == PaymentStatus.CANCELADO:
+        st.caption(f"{get_ui('status')}: {view.status}")
+        return
+
+    if view.qr_image_b64:
+        try:
+            st.image(base64.b64decode(view.qr_image_b64), width=230)
+        except (ValueError, TypeError):
+            st.code(view.qr_string or "", language=None)
+    elif view.qr_string:
+        st.code(view.qr_string, language=None)
+
+    st.caption(f"{get_ui('payment_scan')} · ${view.amount:,.2f} MXN")
+    st.caption(get_ui("payment_poll_caption"))
+    payment_poll_fragment(booking.id)
+
+    if st.button(get_ui("check_payment"), key=f"chk_{booking.id}", use_container_width=True):
+        _sync_payment(booking.id)
 
 
 def sidebar_ui():
@@ -166,6 +275,7 @@ def sidebar_ui():
             for b in bookings:
                 status_icon = {
                     get_ui("booking_status_pending"): "⏳",
+                    get_ui("booking_status_approved"): "⏳",
                     get_ui("booking_status_confirmed"): "✅",
                     get_ui("booking_status_completed"): "✔️",
                     get_ui("booking_status_rejected"): "❌",
@@ -176,6 +286,7 @@ def sidebar_ui():
                     st.markdown(f"**{get_ui('provider')}**: {b.provider_id}")
                     st.markdown(f"**{get_ui('date')}**: {b.scheduled_date} {b.scheduled_time}")
                     st.markdown(f"**{get_ui('amount')}**: ${b.amount:,.2f} MXN")
+                    render_payment_section(b)
                     if b.status == get_ui("booking_status_confirmed"):
                         if st.button(f"🔐 {get_ui('check_in')}", key=f"ci_{b.id}"):
                             result = json.loads(check_in_provider(b.id, b.provider_id, "Domicilio"))

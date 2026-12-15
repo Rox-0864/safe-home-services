@@ -1,4 +1,4 @@
-.PHONY: install run web streamlit test clean docker-build docker-push deploy
+.PHONY: install run web streamlit test clean docker-build docker-push deploy playground mcp-server webhook pey
 
 PROJECT_ID = hogar-confianza
 REGION = us-central1
@@ -27,6 +27,13 @@ web:
 playground:
 	$(UVICORN) hogar_confianza.fast_api_app:app --host 0.0.0.0 --port 8080 --reload
 
+# Servicio FastAPI con el endpoint de webhooks de pey (misma app que playground).
+webhook: playground
+
+# CLI de pagos: register-bank-account | create-qr | status | transaction
+pey:
+	$(PYTHON) -m hogar_confianza.payments.cli --help
+
 mcp-server:
 	$(PYTHON) -m hogar_confianza.mcp_server.server
 
@@ -44,7 +51,12 @@ deploy:
 		--image $(IMAGE):$(TAG) \
 		--region $(REGION) \
 		--port 8080 \
-		--allow-unauthenticated
+		--allow-unauthenticated \
+		--memory 1Gi \
+		--cpu 1 \
+		--cpu-boost \
+		--min-instances 0 \
+		--max-instances 2
 
 deploy-with-env:
 	gcloud run deploy $(SERVICE_NAME) \
@@ -52,6 +64,11 @@ deploy-with-env:
 		--region $(REGION) \
 		--port 8080 \
 		--allow-unauthenticated \
+		--memory 1Gi \
+		--cpu 1 \
+		--cpu-boost \
+		--min-instances 0 \
+		--max-instances 2 \
 		--set-env-vars "$$(cat .env.api-key)"
 
 test:

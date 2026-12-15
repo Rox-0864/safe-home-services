@@ -5,12 +5,17 @@ import logging
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
+from hogar_confianza.platform_secrets import load_platform_secrets
+
+load_platform_secrets()
+
 from google.adk import Runner
 from google.genai.types import Content, Part
 
 from hogar_confianza.agent import root_agent
 from hogar_confianza.database.engine import get_engine, init_db, set_db_engine
 from hogar_confianza.database.seed import seed_providers
+from hogar_confianza.payments.router import router as payments_router
 from hogar_confianza.sessions import get_session_service
 
 load_dotenv()
@@ -23,6 +28,7 @@ seed_providers(engine)
 set_db_engine(engine)
 
 app = FastAPI(title="HogarConfianza API", version="1.0.0")
+app.include_router(payments_router)
 
 
 def _session_id_for(sub_name: str, payload: dict) -> str:

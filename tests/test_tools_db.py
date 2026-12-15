@@ -3,13 +3,13 @@ import json
 from sqlmodel import Session
 
 from hogar_confianza.database.engine import get_db_engine
-from hogar_confianza.database.models import BookingDB
+from hogar_confianza.database.models import BookingDB, PaymentDB, PaymentStatus
 from hogar_confianza.tools.provider_tools import (
     approve_booking,
-    create_escrow_booking,
+    complete_service,
+    create_booking,
     get_provider_details,
     reject_booking,
-    release_payment,
     search_providers,
     verify_provider_background,
 )
@@ -68,42 +68,69 @@ def test_verify_provider_background_not_found():
     assert "error" in result
 
 
-def test_create_escrow_booking():
-    result = json.loads(create_escrow_booking(
+def _new_booking() -> str:
+    create = json.loads(create_booking(
         "PROV-001", "plomeria", "Fuga de agua", 1500,
         "2026-06-25", "10:00", "Test User", "+525511111111"
     ))
-    assert result["status"] == "PENDIENTE_APROBACION"
-    assert result["amount_held"] == 1500
+    return create["booking_id"]
+
+
+def _mark_paid(booking_id: str) -> None:
+    with Session(get_db_engine()) as session:
+        booking = session.get(BookingDB, booking_id)
+        booking.status = "CONFIRMADA"
+        session.add(booking)
+        session.add(PaymentDB(
+            booking_id=booking_id,
+            provider_id=booking.provider_id,
+            amount=booking.amount,
+            concept=f"plomeria {booking_id}",
+            num_ref="123",
+            pey_qr_id=f"QR-{booking_id}",
+            qr_string="{}",
+            status=PaymentStatus.PAGADO,
+            transaction_id=f"TX-{booking_id}",
+        ))
+        session.commit()
+
+
+def test_create_booking_starts_pending_payment():
+    result = json.loads(create_booking(
+        "PROV-001", "plomeria", "Fuga de agua", 1500,
+        "2026-06-25", "10:00", "Test User", "+525511111111"
+    ))
+    assert result["status"] == "PENDIENTE_PAGO"
+    assert result["payment_required"] is True
+    assert result["amount"] == 1500
+    assert result["next_step"] == "create_codi_payment"
 
     booking_id = result["booking_id"]
-    engine = get_db_engine()
-    with Session(engine) as session:
+    with Session(get_db_engine()) as session:
         booking = session.get(BookingDB, booking_id)
         assert booking is not None
-        assert booking.status == "PENDIENTE_APROBACION"
+        assert booking.status == "PENDIENTE_PAGO"
 
 
-def test_approve_booking():
-    create = json.loads(create_escrow_booking(
-        "PROV-001", "plomeria", "Fuga", 1500,
-        "2026-06-25", "10:00", "Test", "+525511111111"
-    ))
-    booking_id = create["booking_id"]
+def test_approve_booking_requires_confirmed_payment():
+    booking_id = _new_booking()
+    result = json.loads(approve_booking(booking_id))
+    assert result["error"] == "payment_required"
 
+
+def test_approve_booking_confirms_paid_booking():
+    booking_id = _new_booking()
+    _mark_paid(booking_id)
     result = json.loads(approve_booking(booking_id))
     assert result["status"] == "CONFIRMADA"
 
 
-def test_reject_booking():
-    create = json.loads(create_escrow_booking(
-        "PROV-001", "plomeria", "Fuga", 1500,
-        "2026-06-25", "10:00", "Test", "+525511111111"
-    ))
-    booking_id = create["booking_id"]
-
+def test_reject_booking_cancels_pending_payment():
+    booking_id = _new_booking()
     result = json.loads(reject_booking(booking_id))
     assert result["status"] == "RECHAZADA"
+    with Session(get_db_engine()) as session:
+        assert session.get(BookingDB, booking_id).status == "RECHAZADA"
 
 
 def test_approve_booking_not_found():
@@ -111,32 +138,29 @@ def test_approve_booking_not_found():
     assert "error" in result
 
 
-def test_release_payment_dual_confirmation():
-    create = json.loads(create_escrow_booking(
-        "PROV-001", "plomeria", "Fuga", 1500,
-        "2026-06-25", "10:00", "Test", "+525511111111"
-    ))
-    booking_id = create["booking_id"]
-    approve_booking(booking_id)
+def test_complete_service_requires_confirmed_booking():
+    booking_id = _new_booking()
+    result = json.loads(complete_service(booking_id, True, True))
+    assert result["error"] == "invalid_state"
 
-    result = json.loads(release_payment(booking_id, True, True))
+
+def test_complete_service_dual_confirmation():
+    booking_id = _new_booking()
+    _mark_paid(booking_id)
+    result = json.loads(complete_service(booking_id, True, True))
     assert result["status"] == "COMPLETADA"
 
 
-def test_release_payment_blocked_without_dual():
-    create = json.loads(create_escrow_booking(
-        "PROV-001", "plomeria", "Fuga", 1500,
-        "2026-06-25", "10:00", "Test", "+525511111111"
-    ))
-    booking_id = create["booking_id"]
-    approve_booking(booking_id)
-
-    result = json.loads(release_payment(booking_id, False, True))
-    assert result["status"] == "RETENIDO"
+def test_complete_service_blocked_without_dual():
+    booking_id = _new_booking()
+    _mark_paid(booking_id)
+    result = json.loads(complete_service(booking_id, False, True))
+    assert result["status"] == "CONFIRMADA"
+    assert "ambas partes" in result["message"].lower()
 
 
-def test_release_payment_not_found():
-    result = json.loads(release_payment("BK-999", True, True))
+def test_complete_service_not_found():
+    result = json.loads(complete_service("BK-999", True, True))
     assert "error" in result
 
 

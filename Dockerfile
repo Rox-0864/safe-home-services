@@ -15,11 +15,14 @@ COPY app.py run.py healthcheck.py ./
 
 EXPOSE 8080
 
+ENV PYTHONUNBUFFERED=1
 ENV STREAMLIT_SERVER_PORT=8080
 ENV STREAMLIT_SERVER_ADDRESS=0.0.0.0
 ENV STREAMLIT_SERVER_HEADLESS=true
+ENV STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD python healthcheck.py
 
-CMD ["streamlit", "run", "app.py"]
+# Cloud Run inyecta $PORT; localmente cae en 8080.
+CMD streamlit run app.py --server.port=${PORT:-8080} --server.address=0.0.0.0 --server.headless=true

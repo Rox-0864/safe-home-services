@@ -7,7 +7,8 @@ from hogar_confianza.database.models import BookingDB, ProviderDB, SafetyCheckIn
 
 def test_get_engine_test_mode_uses_memory():
     engine = get_engine(test=True)
-    assert "memory" in str(engine.url)
+    # sqlite:// (StaticPool) es la variante en memoria compartida entre hilos.
+    assert str(engine.url) in {"sqlite://", "sqlite:///:memory:"}
 
 
 def test_get_engine_prod_mode_uses_file():

@@ -15,3 +15,10 @@ archivo.env
 docs/
 *.log
 .DS_Store
+
+# Engram local config / ODD tracking artifacts (local only)
+.engram/
+odd/
+
+# Streamlit secrets locales
+.streamlit/secrets.toml

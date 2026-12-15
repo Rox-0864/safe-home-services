@@ -61,16 +61,19 @@ def test_verify_provider():
     assert result["verification_status"] == "APROBADO"
 
 
-def test_create_escrow():
+def test_create_booking_requires_codi_payment():
     import json
 
-    from hogar_confianza.tools.provider_tools import create_escrow_booking
+    from hogar_confianza.tools.provider_tools import create_booking
     result = json.loads(
-        create_escrow_booking("PROV-001", "plomeria", "Fuga de agua", 1500,
-                              "2026-06-25", "10:00", "Test", "+525511111111")
+        create_booking("PROV-001", "plomeria", "Fuga de agua", 1500,
+                       "2026-06-25", "10:00", "Test", "+525511111111")
     )
-    assert result["status"] == "PENDIENTE_APROBACION"
-    assert any(word in json.dumps(result).lower() for word in ["garantía", "retenido", "escrow"])
+    assert result["status"] == "PENDIENTE_PAGO"
+    assert result["payment_required"] is True
+    assert result["amount"] == 1500
+    assert "escrow" not in json.dumps(result).lower()
+    assert "garantía" not in json.dumps(result).lower()
 
 
 def test_before_model_callback_redacts_pii_in_place():

@@ -3,6 +3,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
+from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
 _override_engine = None
@@ -27,6 +28,15 @@ def get_engine_url(test: bool = False) -> str:
 
 
 def get_engine(test: bool = False):
+    if test:
+        # StaticPool mantiene una única conexión en memoria compartida entre hilos
+        # (FastAPI TestClient ejecuta los endpoints en otro hilo).
+        return create_engine(
+            "sqlite://",
+            echo=False,
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
     return create_engine(get_engine_url(test), echo=False)
 
 
