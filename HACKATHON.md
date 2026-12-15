@@ -186,10 +186,10 @@ curl -i -X POST http://localhost:8080/webhooks/pey -H 'Content-Type: application
 ## 7. Entregables
 
 - [x] Repo público: <https://github.com/Rox-0864/safe-home-services>
-- [ ] Link público del demo (Streamlit en Cloud Run)
+- [x] Link público del demo: <https://rox-0864-safe-home-services-app-xqhvk8.streamlit.app/>
 - [ ] Video de 3 minutos con el flujo CoDi completo
 - [x] Instrucciones de prueba (este archivo + README, < 1000 palabras)
-- [ ] Declaración de componentes previos: el repo `safe-home-services` (agentes ADK, Maps, safety, seed data) es trabajo previo; la integración de pagos CoDi/pey es nueva de este hackatón.
+- [x] Declaración de componentes previos: el repo `safe-home-services` (agentes ADK, Maps, safety, seed data) es trabajo previo; la integración de pagos CoDi/pey es nueva de este hackatón.
 - [ ] Lista del equipo
 
 ---
@@ -315,6 +315,7 @@ PEY_API_KEY = "tu_api_key_de_pey"
 PEY_BASE_URL = "https://api.pey.mx"
 PEY_TIMEOUT_SECONDS = "15"
 PEY_QR_EXPIRATION_SECONDS = "900"
+PEY_DEFAULT_BANK_ACCOUNT_ID = "01M9VFYVJWMHKYTTQKN8PCHYKZ"
 DEEPSEEK_API_KEY = "tu_api_key_de_deepseek"
 ADK_MODEL = "deepseek/deepseek-flash"
 ADK_FALLBACK_MODEL = "deepseek/deepseek-flash"
